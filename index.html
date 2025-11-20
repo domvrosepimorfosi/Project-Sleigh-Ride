@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Project Sleigh Ride: Director's Cut (C1)</title>
+    <style>
+        /* CSS STYLES (Same Dark Theme) */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            background-image: linear-gradient(to bottom, #1a1a1a, #0f2027);
+            color: #e0e0e0;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overscroll-behavior: none;
+            touch-action: manipulation;
+        }
+
+        .container {
+            background-color: #2c3e50;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+            max-width: 900px;
+            width: 95%;
+            border: 4px solid #c0392b;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            display: block;
+            margin: 0 auto 10px auto;
+            max-width: 100px; 
+            height: auto;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
+        }
+
+        /* HUD */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #7f8c8d;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            color: #e74c3c;
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status-panel {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            color: #f1c40f;
+            font-size: 20px;
+            text-shadow: 0 0 5px #f1c40f;
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #555;
+            height: 10px;
+            margin-top: 5px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #27ae60;
+            width: 100%;
+            transition: width 0.5s, background-color 0.5s;
+        }
+
+        /* STORY BOX */
+        .story-box {
+            background-color: #000;
+            border: 1px solid #555;
+            padding: 20px;
+            border-radius: 5px;
+            min-height: 220px;
+            font-size: 18px;
+            line-height: 1.6;
+            color: #ecf0f1;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .highlight { color: #f1c40f; font-weight: bold; }
+        .danger { color: #e74c3c; font-weight: bold; }
+        .safe { color: #27ae60; font-weight: bold; }
+
+        /* CHOICES */
+        .choices-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            background-color: #34495e;
+            color: white;
+            border: 2px solid #7f8c8d;
+            padding: 18px;
+            font-size: 18px;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .choice-btn:hover {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+            border-color: #ecf0f1;
+        }
+
+        .choice-btn:active { transform: scale(0.98); }
+
+        .time-cost {
+            font-size: 14px;
+            color: #e74c3c;
+            font-weight: bold;
+            white-space: nowrap;
+            margin-left: 10px;
+        }
+
+        .footer {
+            margin-top: 25px; 
+            padding-top: 15px;
+            border-top: 1px solid #555;
+            text-align: center;
+            font-size: 12px; 
+            color: #95a5a6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <img src="pdhub-logo.png" alt="PDHub Logo" class="logo">
+        
+        <div class="hud">
+            <div>
+                <h1>Mission Control</h1>
+                <div style="font-size: 14px; color:#aaa;">Logistics Command</div>
+            </div>
+            <div style="text-align: right; min-width: 120px;">
+                <div class="status-panel">TIME: <span id="clock">23:00</span></div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="time-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="story-box" id="story-text">
+            </div>
+
+        <div class="choices-container" id="choices-area">
+            </div>
+
+        <div class="footer">
+            🎄🎅 Created by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved 🎅🎄
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        //  GAME CONFIGURATION
+        // ==========================================
+        let minutesRemaining = 60; 
+
+        // ==========================================
+        //  THE EXPANDED STORY ENGINE
+        // ==========================================
+        const story = {
+            // --- STAGE 1: MECHANICAL FAILURE ---
+            "start": {
+                text: "<strong>STAGE 1: THE HANGAR (23:00)</strong><br><br>Head Elf, we have a critical situation. The Sleigh's <strong>Navigation Gyroscope</strong> is misaligned. <br><br>We cannot launch safely without calibration. However, recalibrating it is a lengthy process, and a storm is approaching.",
+                choices: [
+                    { text: "Instruct the engineers to perform a <strong>hasty manual patch</strong>.", cost: 10, next: "s1_manual" },
+                    { text: "Wake up the <strong>Elder Mechanic</strong> (He is slow but flawless).", cost: 25, next: "s1_elder" },
+                    { text: "Ignore the error. <strong>Trust Santa's instinct</strong>.", cost: 0, next: "s1_trust" }
+                ]
+            },
+            "s1_manual": {
+                text: "The engineers type furiously. The system turns green... mostly. However, in their haste, they disabled the <strong>Reindeer Audio Comms</strong>. Santa won't be able to talk to the reindeer.<br><br>We are cleared for takeoff, but it's risky.",
+                choices: [{ text: "Proceed to Runway.", cost: 5, next: "stage_2_intro" }]
+            },
+            "s1_elder": {
+                text: "Elder Barnaby fixes the Gyroscope perfectly. He also spots a loose bolt on the landing gear and tightens it. <span class='safe'>The sleigh is in perfect condition.</span><br><br>However, we have lost valuable time.",
+                choices: [{ text: "Proceed to Runway.", cost: 5, next: "stage_2_intro" }]
+            },
+            "s1_trust": {
+                text: "You decide to fly blind. Santa looks confident, but the onboard computer has locked the <strong>Pre-Flight Checklist</strong>.<br><br>This means we haven't verified the cargo weight distribution. This might be a problem later.",
+                choices: [{ text: "Proceed to Runway.", cost: 5, next: "stage_2_intro" }]
+            },
+
+            // --- STAGE 2: ENVIRONMENTAL CRISIS ---
+            "stage_2_intro": {
+                text: "<strong>STAGE 2: THE ATLANTIC FOG (23:30)</strong><br><br>The sleigh is airborne! But immediately, Santa hits an <strong>unprecedented fog bank</strong> over the Atlantic Ocean. Visibility is zero.<br><br>The radar is struggling to penetrate the density. We need a strategy.",
+                choices: [
+                    { text: "<strong>Fly above the fog</strong>. It requires oxygen masks for the reindeer.", cost: 15, next: "s2_high" },
+                    { text: "<strong>Fly dangerously low</strong> to spot landmarks.", cost: 5, next: "s2_low" },
+                    { text: "Activate the experimental <strong>Thermal Imaging</strong> (Time consuming to boot up).", cost: 20, next: "s2_thermal" }
+                ]
+            },
+            "s2_high": {
+                text: "The reindeer are grumbling about the oxygen masks, but the flight path is smooth. You clear the fog bank safely, though the ascent took time.",
+                choices: [{ text: "Check systems.", cost: 0, next: "stage_3_intro" }]
+            },
+            "s2_low": {
+                text: "Santa drops altitude. It's terrifying. He narrowly misses a cruise ship! The maneuver was fast, but the reindeer are now <span class='danger'>shaken and exhausted</span>.",
+                choices: [{ text: "Stabilize and continue.", cost: 0, next: "stage_3_intro" }]
+            },
+            "s2_thermal": {
+                text: "The Thermal Imaging system comes online. It cuts through the fog like a knife. It's the safest path, but the software boot-up sequence cost us precious minutes.",
+                choices: [{ text: "Continue mission.", cost: 0, next: "stage_3_intro" }]
+            },
+
+            // --- STAGE 3: ETHICAL DILEMMA ---
+            "stage_3_intro": {
+                text: "<strong>STAGE 3: THE WEIGHT ALARM (23:50)</strong><br><br>We are approaching the first delivery zone. Suddenly, the <strong>Overload Alarm</strong> starts blaring. The sleigh is 5% too heavy due to ice accumulation.<br><br>If we don't lighten the load, we will crash before midnight. What do we jettison?",
+                choices: [
+                    { text: "<strong>Jettison the Coal Sack</strong>. (The naughty kids get nothing).", cost: 5, next: "s3_coal" },
+                    { text: "<strong>Jettison the Spare Parts</strong> (Risky if we break down later).", cost: 5, next: "s3_parts" },
+                    { text: "<strong>Emergency Repack</strong>. Elves manually reorganize the sleigh mid-air.", cost: 15, next: "s3_repack" }
+                ]
+            },
+            "s3_coal": {
+                text: "You dump tons of coal into the ocean. The sleigh surges forward, lighter and faster. <br><br>The naughty list goes unpunished this year, but the nice list is safe.",
+                choices: [{ text: "Final Approach!", cost: 0, next: "check_final_time" }]
+            },
+            "s3_parts": {
+                text: "You throw out the spare landing gear and toolkits. The sleigh is lighter. <br><br>You pray that nothing breaks for the rest of the night.",
+                choices: [{ text: "Final Approach!", cost: 0, next: "check_final_time" }]
+            },
+            "s3_repack": {
+                text: "The elves work heroically in the freezing wind to shift the weight. It works, and we keep all the cargo.<br><br>But looking at the clock... it was very time-consuming.",
+                choices: [{ text: "Final Approach!", cost: 0, next: "check_final_time" }]
+            },
+
+            // --- ENDINGS ---
+            "check_final_time": { text: "Calculating final mission stats...", choices: [] },
+
+            "game_over": {
+                text: "<span class='danger'>MISSION FAILED.</span><br><br>Midnight struck while you were dealing with the crises. <br><br>Millions of stockings remain empty. The Board of Elves has initiated a vote of no confidence.",
+                choices: [{ text: "Try Again", cost: -999, next: "start" }]
+            },
+            "win_gold": {
+                text: "<span class='safe'>LEGENDARY SUCCESS!</span><br><br>You solved every crisis efficiently. Santa delivered everything with time to spare.<br><br>You are the hero of the North Pole!",
+                choices: [{ text: "Play Again", cost: -999, next: "start" }]
+            },
+            "win_silver": {
+                text: "<span class='highlight'>MISSION ACCOMPLISHED.</span><br><br>It was close. Very close. Mistakes were made, but the presents were delivered just before the deadline.<br><br>Good work, but let's review the protocols for next year.",
+                choices: [{ text: "Play Again", cost: -999, next: "start" }]
+            }
+        };
+
+        // ==========================================
+        //  LOGIC HANDLER
+        // ==========================================
+        function renderScene(sceneId) {
+            // Check Game Over / Win conditions
+            if (sceneId === "check_final_time") {
+                if (minutesRemaining < 0) {
+                    renderScene("game_over");
+                } else if (minutesRemaining >= 15) {
+                    renderScene("win_gold");
+                } else {
+                    renderScene("win_silver");
+                }
+                return;
+            }
+
+            const scene = story[sceneId];
+            const storyText = document.getElementById('story-text');
+            const choicesArea = document.getElementById('choices-area');
+            
+            // Fade effect
+            storyText.style.opacity = 0;
+            setTimeout(() => {
+                storyText.innerHTML = scene.text;
+                storyText.style.opacity = 1;
+            }, 200);
+
+            choicesArea.innerHTML = ''; 
+            
+            scene.choices.forEach(choice => {
+                const btn = document.createElement('div');
+                btn.className = 'choice-btn';
+                
+                let costText = "";
+                if(choice.cost > 0) costText = `<span class='time-cost'>-${choice.cost} min</span>`;
+                
+                btn.innerHTML = `<span>${choice.text}</span> ${costText}`;
+                
+                btn.onclick = () => {
+                    if (choice.cost === -999) {
+                        resetGame();
+                    } else {
+                        minutesRemaining -= choice.cost;
+                        updateClock();
+                        
+                        if (minutesRemaining < 0 && sceneId !== "game_over" && choice.cost !== -999) {
+                             renderScene("game_over");
+                        } else {
+                             renderScene(choice.next);
+                        }
+                    }
+                };
+                choicesArea.appendChild(btn);
+            });
+        }
+
+        function updateClock() {
+            const clock = document.getElementById('clock');
+            const bar = document.getElementById('time-bar');
+            
+            let displayMin = minutesRemaining;
+            if (displayMin < 0) displayMin = 0;
+            if (displayMin < 10) displayMin = "0" + displayMin;
+            
+            // Time starts at 23:00. 60 mins remaining.
+            // If 40 mins remaining -> 20 mins passed -> 23:20
+            let minsPassed = 60 - minutesRemaining;
+            let timeString = "";
+            
+            if (minsPassed < 60) {
+                timeString = `23:${minsPassed < 10 ? '0'+minsPassed : minsPassed}`;
+            } else {
+                timeString = "00:00";
+            }
+
+            if (minutesRemaining < 0) {
+                clock.innerText = "LATE!";
+                clock.style.color = "#e74c3c";
+            } else {
+                clock.innerText = timeString;
+                clock.style.color = "#f1c40f";
+            }
+
+            let percentage = (minutesRemaining / 60) * 100;
+            if (percentage < 0) percentage = 0;
+            bar.style.width = percentage + "%";
+            
+            if (percentage < 20) bar.style.backgroundColor = "#e74c3c"; 
+            else if (percentage < 50) bar.style.backgroundColor = "#f1c40f"; 
+            else bar.style.backgroundColor = "#27ae60"; 
+        }
+
+        function resetGame() {
+            minutesRemaining = 60;
+            updateClock();
+            renderScene("start");
+        }
+
+        updateClock();
+        renderScene("start");
+    </script>
+</body>
+</html>
